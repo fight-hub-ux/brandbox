@@ -1,0 +1,116 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Represent a customer account.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "businessName": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "admin"] },
+        "tier": { "type": "string", "enum": ["SILVER", "GOLD", "PLATINUM"] },
+        "points": { "type": "number" },
+        "walletBalance": { "type": "number" },
+        "bonusCodes": {
+          "type": "array",
+          "items": { "type": "object" }
+        }
+      },
+      "required": ["uid", "email"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Represents a customer order.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "productId": { "type": "string" },
+        "productName": { "type": "string" },
+        "quantity": { "type": "number" },
+        "total": { "type": "number" },
+        "status": { "type": "string", "enum": ["Processing", "Delivered", "Cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "deliveryDetails": {
+          "type": "object",
+          "properties": {
+            "fullName": { "type": "string" },
+            "email": { "type": "string" },
+            "businessName": { "type": "string" },
+            "postcode": { "type": "string" },
+            "address": { "type": "string" }
+          }
+        }
+      },
+      "required": ["userId", "productId", "quantity", "total", "status", "createdAt"]
+    },
+    "Reminder": {
+      "title": "Reminder",
+      "description": "Inventory reminder for a product.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "productId": { "type": "string" },
+        "productName": { "type": "string" },
+        "frequency": { "type": "string", "enum": ["Monthly", "Quarterly", "Bi-Annually"] },
+        "nextDate": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "productId", "frequency", "nextDate"]
+    },
+    "AppConfig": {
+      "title": "AppConfig",
+      "description": "Global application configuration.",
+      "type": "object",
+      "properties": {
+        "dealOfTheWeekId": { "type": "string" },
+        "dealDiscount": { "type": "string" },
+        "dealDescription": { "type": "string" },
+        "priceOverrides": {
+          "type": "object",
+          "additionalProperties": { "type": "number" },
+          "description": "Map of product IDs to their base price overrides."
+        }
+      }
+    },
+    "Discount": {
+      "title": "Discount",
+      "description": "Represents a promotional discount code.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string" },
+        "percentage": { "type": "number" },
+        "applicableProductIds": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "List of product IDs this discount applies to. Empty means all."
+        },
+        "description": { "type": "string" },
+        "active": { "type": "boolean" }
+      },
+      "required": ["code", "percentage", "active"]
+    }
+  },
+  "firestore": {
+    "/config/global": {
+      "schema": "AppConfig",
+      "description": "Global settings like Deal of the Week."
+    },
+    "/discounts/{discountId}": {
+      "schema": "Discount",
+      "description": "Promo codes and discounts."
+    },
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profile and loyalty data."
+    },
+    "/users/{userId}/orders/{orderId}": {
+      "schema": "Order",
+      "description": "User specific orders."
+    },
+    "/users/{userId}/reminders/{reminderId}": {
+      "schema": "Reminder",
+      "description": "User specific reminders."
+    }
+  }
+}

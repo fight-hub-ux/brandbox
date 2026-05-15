@@ -1,0 +1,59 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // --- Helper Functions ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email == 'thefight.io83@gmail.com' && request.auth.token.email_verified == true) ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', 'user') == 'admin')
+      );
+    }
+
+    // --- Default Deny ---
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Config ---
+    match /config/global {
+      // Publicly readable for the shop/landing page
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /discounts/{discountId} {
+      allow read: if true; // Codes need to be validated on frontend during checkout
+      allow write: if isAdmin();
+    }
+
+    // --- User Profiles and Sub-data ---
+    match /users/{userId} {
+      // Users can read/write their own profile
+      allow read, write: if isOwner(userId) || isAdmin();
+      
+      // Recursive match for subcollections like orders and reminders
+      match /{allSubcollections=**} {
+        allow read, write: if isOwner(userId) || isAdmin();
+      }
+    }
+
+    // --- Collection Group Rules (for Admin View) ---
+    match /{path=**}/orders/{orderId} {
+      allow read: if isAdmin();
+    }
+
+    match /{path=**}/users/{userId} {
+      allow read: if isAdmin();
+    }
+  }
+}
